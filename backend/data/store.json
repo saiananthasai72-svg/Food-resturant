@@ -1,0 +1,737 @@
+{
+  "users": [
+    {
+      "id": "cust-elena",
+      "fullName": "Elena Vance",
+      "email": "elena.vance@example.com",
+      "phone": "+1 (415) 555-0142",
+      "passwordHash": "",
+      "role": "customer",
+      "createdAt": "2026-09-07T18:15:00.000Z"
+    },
+    {
+      "id": "cust-arjun",
+      "fullName": "Arjun Mehta",
+      "email": "arjun.mehta@example.com",
+      "phone": "+1 (415) 555-0188",
+      "passwordHash": "",
+      "role": "customer",
+      "createdAt": "2026-10-10T18:15:00.000Z"
+    },
+    {
+      "id": "cust-claire",
+      "fullName": "Claire Moreau",
+      "email": "claire.moreau@example.com",
+      "phone": "+1 (415) 555-0194",
+      "passwordHash": "",
+      "role": "customer",
+      "createdAt": "2026-11-07T18:15:00.000Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-starters",
+      "name": "Starters",
+      "slug": "starters",
+      "description": "Crisp small plates, hearth-roasted bites, and sharing platters.",
+      "displayOrder": 1,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-pizza",
+      "name": "Pizza",
+      "slug": "pizza",
+      "description": "72-hour fermented sourdough pies blistered in our oak-fired oven.",
+      "displayOrder": 2,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-burgers",
+      "name": "Burgers",
+      "slug": "burgers",
+      "description": "Dry-aged Wagyu patties on warm house-baked brioche with truffle fries.",
+      "displayOrder": 3,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-biryani",
+      "name": "Biryani",
+      "slug": "biryani",
+      "description": "Slow-cooked saffron basmati sealed in hammered copper handis.",
+      "displayOrder": 4,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-indian",
+      "name": "Indian Food",
+      "slug": "indian-food",
+      "description": "Velvety spice-roasted curries, tandoor flatbreads, and heritage classics.",
+      "displayOrder": 5,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-desserts",
+      "name": "Desserts",
+      "slug": "desserts",
+      "description": "Artisanal chocolate fondants, saffron puddings, and house gelato.",
+      "displayOrder": 6,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    },
+    {
+      "id": "cat-drinks",
+      "name": "Drinks",
+      "slug": "drinks",
+      "description": "Botanical infusions, cold-pressed elixirs, and spiced craft coolers.",
+      "displayOrder": 7,
+      "createdAt": "2026-08-13T18:15:00.000Z"
+    }
+  ],
+  "foods": [
+    {
+      "id": "food-truffle-arancini",
+      "name": "Black Truffle & Herb Arancini",
+      "description": "Crispy saffron risotto spheres stuffed with aged fontina, served over herb pesto and pickled cherry tomatoes.",
+      "price": 14.5,
+      "categoryId": "cat-starters",
+      "categoryName": "Starters",
+      "image": "/src/assets/images/hero_foodiehub_dining_1796997685075.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 15,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 4,
+      "reviewCount": 1,
+      "createdAt": "2026-09-12T18:15:00.000Z"
+    },
+    {
+      "id": "food-charred-paneer-tikka",
+      "name": "Smoked Charcoal Paneer Skewers",
+      "description": "House-pressed paneer marinated in Kashmiri chili, fenugreek, and roasted garlic with mint chutney.",
+      "price": 15,
+      "categoryId": "cat-starters",
+      "categoryName": "Starters",
+      "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg",
+      "isPopular": false,
+      "isSpecialOffer": true,
+      "discountPercent": 10,
+      "isAvailable": true,
+      "prepTimeMinutes": 18,
+      "dietaryTag": "Gluten Free",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-09-14T18:15:00.000Z"
+    },
+    {
+      "id": "food-burrata-margherita",
+      "name": "Truffle Burrata Margherita",
+      "description": "San Marzano tomatoes, creamy Pugliese burrata, torn sweet basil, and cold-pressed Tuscan olive oil on blistered sourdough.",
+      "price": 21,
+      "categoryId": "cat-pizza",
+      "categoryName": "Pizza",
+      "image": "/src/assets/images/dish_artisan_pizza_1796997685296.jpg",
+      "isPopular": true,
+      "isSpecialOffer": true,
+      "discountPercent": 15,
+      "isAvailable": true,
+      "prepTimeMinutes": 18,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-09-17T18:15:00.000Z"
+    },
+    {
+      "id": "food-wild-mushroom-pie",
+      "name": "Wild Forest Mushroom & Thyme Pizza",
+      "description": "Roasted chanterelles, caramelized shallots, smoked provolone, and garlic crema finished with fresh lemon thyme.",
+      "price": 22.5,
+      "categoryId": "cat-pizza",
+      "categoryName": "Pizza",
+      "image": "/src/assets/images/dish_artisan_pizza_1796997685296.jpg",
+      "isPopular": false,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 20,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-09-20T18:15:00.000Z"
+    },
+    {
+      "id": "food-wagyu-smash",
+      "name": "Double Wagyu Brioche Burger",
+      "description": "Twin seared Wagyu patties, 18-month aged cheddar, balsamic caramelized onions, house pickles, and rosemary truffle fries.",
+      "price": 23,
+      "categoryId": "cat-burgers",
+      "categoryName": "Burgers",
+      "image": "/src/assets/images/dish_gourmet_burger_1796997686313.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 16,
+      "dietaryTag": "Chef Signature",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-09-22T18:15:00.000Z"
+    },
+    {
+      "id": "food-smoky-portobello-burger",
+      "name": "Herb-Crusted Crispy Chicken & Hot Honey Burger",
+      "description": "Buttermilk-brined chicken thigh, spiced wildflower honey glaze, fennel slaw, and toasted sesame brioche.",
+      "price": 19.5,
+      "categoryId": "cat-burgers",
+      "categoryName": "Burgers",
+      "image": "/src/assets/images/dish_gourmet_burger_1796997686313.jpg",
+      "isPopular": false,
+      "isSpecialOffer": true,
+      "discountPercent": 10,
+      "isAvailable": true,
+      "prepTimeMinutes": 16,
+      "dietaryTag": "Spicy",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-09-26T18:15:00.000Z"
+    },
+    {
+      "id": "food-hyderabadi-biryani",
+      "name": "Royal Saffron Chicken Dum Biryani",
+      "description": "Aged basmati steamed under pastry with saffron milk, caramelized shallots, fresh mint, and heritage spices in a copper handi.",
+      "price": 24,
+      "categoryId": "cat-biryani",
+      "categoryName": "Biryani",
+      "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg",
+      "isPopular": true,
+      "isSpecialOffer": true,
+      "discountPercent": 15,
+      "isAvailable": true,
+      "prepTimeMinutes": 25,
+      "dietaryTag": "Gluten Free",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-09-28T18:15:00.000Z"
+    },
+    {
+      "id": "food-awadhi-lamb-biryani",
+      "name": "Awadhi Slow-Braised Lamb Biryani",
+      "description": "Tender bone-in lamb shank layered with rosewater basmati, toasted almonds, crispy onions, and roasted cumin raita.",
+      "price": 27.5,
+      "categoryId": "cat-biryani",
+      "categoryName": "Biryani",
+      "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 28,
+      "dietaryTag": "Chef Signature",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-10-02T18:15:00.000Z"
+    },
+    {
+      "id": "food-butter-chicken",
+      "name": "Velvet Old-Delhi Butter Chicken",
+      "description": "Tandoor-charred chicken simmered in heirloom tomato, fenugreek, and cultured butter sauce with flaky garlic naan.",
+      "price": 22,
+      "categoryId": "cat-indian",
+      "categoryName": "Indian Food",
+      "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 22,
+      "dietaryTag": "House Favorite",
+      "avgRating": 4,
+      "reviewCount": 1,
+      "createdAt": "2026-10-04T18:15:00.000Z"
+    },
+    {
+      "id": "food-black-dal",
+      "name": "24-Hour Charcoal Dal Makhani",
+      "description": "Whole black urad lentils slow-simmered overnight over embers with ginger juliennes, cream, and buttered sourdough naan.",
+      "price": 18.5,
+      "categoryId": "cat-indian",
+      "categoryName": "Indian Food",
+      "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg",
+      "isPopular": false,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 20,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-10-08T18:15:00.000Z"
+    },
+    {
+      "id": "food-molten-gold-fondant",
+      "name": "24k Gold Molten Dark Chocolate Fondant",
+      "description": "Warm 70% single-origin Valrhona cake with edible gold leaf, crushed raspberries, and Madagascar vanilla bean gelato.",
+      "price": 14,
+      "categoryId": "cat-desserts",
+      "categoryName": "Desserts",
+      "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 14,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-10-12T18:15:00.000Z"
+    },
+    {
+      "id": "food-pistachio-rasmalai",
+      "name": "Saffron Pistachio Tres Leches",
+      "description": "Chilled cardamom sponge soaked in saffron-infused cream, topped with roasted Iranian pistachios and rose petals.",
+      "price": 13,
+      "categoryId": "cat-desserts",
+      "categoryName": "Desserts",
+      "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg",
+      "isPopular": false,
+      "isSpecialOffer": true,
+      "discountPercent": 10,
+      "isAvailable": true,
+      "prepTimeMinutes": 10,
+      "dietaryTag": "Vegetarian",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-10-17T18:15:00.000Z"
+    },
+    {
+      "id": "food-saffron-botanical-elixir",
+      "name": "Saffron & Cardamom Botanical Cooler",
+      "description": "Hand-pressed Meyer lemon, Kashmiri saffron threads, green cardamom, and sparkling spring tonic over hand-cut crystal ice.",
+      "price": 9.5,
+      "categoryId": "cat-drinks",
+      "categoryName": "Drinks",
+      "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg",
+      "isPopular": true,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 6,
+      "dietaryTag": "Zero Proof",
+      "avgRating": 5,
+      "reviewCount": 1,
+      "createdAt": "2026-10-22T18:15:00.000Z"
+    },
+    {
+      "id": "food-rosewater-spritz",
+      "name": "Damask Rose & Hibiscus Spritz",
+      "description": "Chilled hibiscus tea reduction, organic rosewater, muddled mint, and crisp ginger fizz.",
+      "price": 8.5,
+      "categoryId": "cat-drinks",
+      "categoryName": "Drinks",
+      "image": "/src/assets/images/hero_foodiehub_dining_1796997685075.jpg",
+      "isPopular": false,
+      "isSpecialOffer": false,
+      "discountPercent": 0,
+      "isAvailable": true,
+      "prepTimeMinutes": 5,
+      "dietaryTag": "Zero Proof",
+      "avgRating": 0,
+      "reviewCount": 0,
+      "createdAt": "2026-10-27T18:15:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-1001",
+      "orderNumber": "FH-1041",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "customerEmail": "elena.vance@example.com",
+      "customerPhone": "+1 (415) 555-0142",
+      "deliveryAddress": "742 Evergreen Terrace, Suite 4B, San Francisco, CA",
+      "deliveryNotes": "Ring bell at courtyard gate.",
+      "items": [
+        {
+          "foodId": "food-burrata-margherita",
+          "name": "Truffle Burrata Margherita",
+          "price": 21,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_artisan_pizza_1796997685296.jpg"
+        },
+        {
+          "foodId": "food-molten-gold-fondant",
+          "name": "24k Gold Molten Dark Chocolate Fondant",
+          "price": 14,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg"
+        },
+        {
+          "foodId": "food-saffron-botanical-elixir",
+          "name": "Saffron & Cardamom Botanical Cooler",
+          "price": 9.5,
+          "quantity": 2,
+          "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg"
+        }
+      ],
+      "subtotal": 54,
+      "deliveryFee": 0,
+      "total": 54,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Delivered",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-08-13T17:15:00.000Z"
+        },
+        {
+          "status": "Confirmed",
+          "timestamp": "2026-08-13T17:15:00.000Z"
+        },
+        {
+          "status": "Preparing",
+          "timestamp": "2026-08-13T18:15:00.000Z"
+        },
+        {
+          "status": "Out for Delivery",
+          "timestamp": "2026-08-13T18:15:00.000Z"
+        },
+        {
+          "status": "Delivered",
+          "timestamp": "2026-08-13T19:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-08-13T17:15:00.000Z",
+      "updatedAt": "2026-08-13T19:15:00.000Z"
+    },
+    {
+      "id": "ord-1002",
+      "orderNumber": "FH-1042",
+      "userId": "cust-arjun",
+      "customerName": "Arjun Mehta",
+      "customerEmail": "arjun.mehta@example.com",
+      "customerPhone": "+1 (415) 555-0188",
+      "deliveryAddress": "215 Valencia Street, Apt 302, San Francisco, CA",
+      "deliveryNotes": "Extra mint chutney on the side please.",
+      "items": [
+        {
+          "foodId": "food-hyderabadi-biryani",
+          "name": "Royal Saffron Chicken Dum Biryani",
+          "price": 24,
+          "quantity": 2,
+          "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg"
+        },
+        {
+          "foodId": "food-butter-chicken",
+          "name": "Velvet Old-Delhi Butter Chicken",
+          "price": 22,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg"
+        }
+      ],
+      "subtotal": 70,
+      "deliveryFee": 0,
+      "total": 70,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Delivered",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-09-17T19:15:00.000Z"
+        },
+        {
+          "status": "Delivered",
+          "timestamp": "2026-09-17T20:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-09-17T19:15:00.000Z",
+      "updatedAt": "2026-09-17T20:15:00.000Z"
+    },
+    {
+      "id": "ord-1003",
+      "orderNumber": "FH-1043",
+      "userId": "cust-claire",
+      "customerName": "Claire Moreau",
+      "customerEmail": "claire.moreau@example.com",
+      "customerPhone": "+1 (415) 555-0194",
+      "deliveryAddress": "880 Sutter Street, Floor 5, San Francisco, CA",
+      "deliveryNotes": "",
+      "items": [
+        {
+          "foodId": "food-wagyu-smash",
+          "name": "Double Wagyu Brioche Burger",
+          "price": 23,
+          "quantity": 2,
+          "image": "/src/assets/images/dish_gourmet_burger_1796997686313.jpg"
+        },
+        {
+          "foodId": "food-truffle-arancini",
+          "name": "Black Truffle & Herb Arancini",
+          "price": 14.5,
+          "quantity": 1,
+          "image": "/src/assets/images/hero_foodiehub_dining_1796997685075.jpg"
+        }
+      ],
+      "subtotal": 60.5,
+      "deliveryFee": 0,
+      "total": 60.5,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Delivered",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-10-27T18:15:00.000Z"
+        },
+        {
+          "status": "Delivered",
+          "timestamp": "2026-10-27T19:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-10-27T18:15:00.000Z",
+      "updatedAt": "2026-10-27T19:15:00.000Z"
+    },
+    {
+      "id": "ord-1004",
+      "orderNumber": "FH-1044",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "customerEmail": "elena.vance@example.com",
+      "customerPhone": "+1 (415) 555-0142",
+      "deliveryAddress": "742 Evergreen Terrace, Suite 4B, San Francisco, CA",
+      "deliveryNotes": "",
+      "items": [
+        {
+          "foodId": "food-awadhi-lamb-biryani",
+          "name": "Awadhi Slow-Braised Lamb Biryani",
+          "price": 27.5,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg"
+        },
+        {
+          "foodId": "food-black-dal",
+          "name": "24-Hour Charcoal Dal Makhani",
+          "price": 18.5,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg"
+        }
+      ],
+      "subtotal": 46,
+      "deliveryFee": 0,
+      "total": 46,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Delivered",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-11-23T20:15:00.000Z"
+        },
+        {
+          "status": "Delivered",
+          "timestamp": "2026-11-23T21:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-23T20:15:00.000Z",
+      "updatedAt": "2026-11-23T21:15:00.000Z"
+    },
+    {
+      "id": "ord-1005",
+      "orderNumber": "FH-1045",
+      "userId": "cust-arjun",
+      "customerName": "Arjun Mehta",
+      "customerEmail": "arjun.mehta@example.com",
+      "customerPhone": "+1 (415) 555-0188",
+      "deliveryAddress": "215 Valencia Street, Apt 302, San Francisco, CA",
+      "deliveryNotes": "",
+      "items": [
+        {
+          "foodId": "food-wagyu-smash",
+          "name": "Double Wagyu Brioche Burger",
+          "price": 23,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_gourmet_burger_1796997686313.jpg"
+        },
+        {
+          "foodId": "food-burrata-margherita",
+          "name": "Truffle Burrata Margherita",
+          "price": 21,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_artisan_pizza_1796997685296.jpg"
+        }
+      ],
+      "subtotal": 44,
+      "deliveryFee": 4.99,
+      "total": 48.99,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Delivered",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-07T19:15:00.000Z"
+        },
+        {
+          "status": "Delivered",
+          "timestamp": "2026-12-07T20:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-07T19:15:00.000Z",
+      "updatedAt": "2026-12-07T20:15:00.000Z"
+    },
+    {
+      "id": "ord-1006",
+      "orderNumber": "FH-1046",
+      "userId": "cust-claire",
+      "customerName": "Claire Moreau",
+      "customerEmail": "claire.moreau@example.com",
+      "customerPhone": "+1 (415) 555-0194",
+      "deliveryAddress": "880 Sutter Street, Floor 5, San Francisco, CA",
+      "deliveryNotes": "Call upon arrival.",
+      "items": [
+        {
+          "foodId": "food-hyderabadi-biryani",
+          "name": "Royal Saffron Chicken Dum Biryani",
+          "price": 24,
+          "quantity": 1,
+          "image": "/src/assets/images/dish_royal_biryani_1796997687738.jpg"
+        },
+        {
+          "foodId": "food-molten-gold-fondant",
+          "name": "24k Gold Molten Dark Chocolate Fondant",
+          "price": 14,
+          "quantity": 2,
+          "image": "/src/assets/images/dish_dessert_drink_1796997686675.jpg"
+        }
+      ],
+      "subtotal": 52,
+      "deliveryFee": 0,
+      "total": 52,
+      "paymentMethod": "Cash on Delivery",
+      "status": "Preparing",
+      "statusHistory": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-11T12:15:00.000Z"
+        },
+        {
+          "status": "Confirmed",
+          "timestamp": "2026-12-11T12:15:00.000Z"
+        },
+        {
+          "status": "Preparing",
+          "timestamp": "2026-12-11T12:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-11T12:15:00.000Z",
+      "updatedAt": "2026-12-11T12:15:00.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "foodId": "food-hyderabadi-biryani",
+      "foodName": "Royal Saffron Chicken Dum Biryani",
+      "orderId": "ord-1002",
+      "userId": "cust-arjun",
+      "customerName": "Arjun Mehta",
+      "rating": 5,
+      "comment": "The copper handi arrived piping hot and fragrant with real saffron and crispy shallots. Easily the finest biryani in the city.",
+      "status": "published",
+      "createdAt": "2026-09-18T13:15:00.000Z"
+    },
+    {
+      "id": "rev-2",
+      "foodId": "food-burrata-margherita",
+      "foodName": "Truffle Burrata Margherita",
+      "orderId": "ord-1001",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "rating": 5,
+      "comment": "Wood-fired crust has that exact airy blistered char, and the cold burrata over bright San Marzano sauce is unforgettable.",
+      "status": "published",
+      "createdAt": "2026-08-15T14:15:00.000Z"
+    },
+    {
+      "id": "rev-3",
+      "foodId": "food-wagyu-smash",
+      "foodName": "Double Wagyu Brioche Burger",
+      "orderId": "ord-1003",
+      "userId": "cust-claire",
+      "customerName": "Claire Moreau",
+      "rating": 5,
+      "comment": "Rich crusted Wagyu patties balanced by caramelized onions and crisp rosemary truffle fries. Held up remarkably well on delivery.",
+      "status": "published",
+      "createdAt": "2026-10-28T15:15:00.000Z"
+    },
+    {
+      "id": "rev-4",
+      "foodId": "food-molten-gold-fondant",
+      "foodName": "24k Gold Molten Dark Chocolate Fondant",
+      "orderId": "ord-1001",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "rating": 5,
+      "comment": "Deep dark cocoa center without being overly sweet, and the vanilla bean gelato pairs seamlessly.",
+      "status": "published",
+      "createdAt": "2026-08-16T16:15:00.000Z"
+    },
+    {
+      "id": "rev-5",
+      "foodId": "food-butter-chicken",
+      "foodName": "Velvet Old-Delhi Butter Chicken",
+      "orderId": "ord-1002",
+      "userId": "cust-arjun",
+      "customerName": "Arjun Mehta",
+      "rating": 4,
+      "comment": "Silky fenugreek gravy with real smokiness from the tandoor. Garlic naan stayed soft and blistered.",
+      "status": "published",
+      "createdAt": "2026-09-19T18:15:00.000Z"
+    },
+    {
+      "id": "rev-6",
+      "foodId": "food-awadhi-lamb-biryani",
+      "foodName": "Awadhi Slow-Braised Lamb Biryani",
+      "orderId": "ord-1004",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "rating": 5,
+      "comment": "Lamb falls right off the bone and the roasted cumin raita brings everything together.",
+      "status": "published",
+      "createdAt": "2026-11-25T14:15:00.000Z"
+    },
+    {
+      "id": "rev-7",
+      "foodId": "food-saffron-botanical-elixir",
+      "foodName": "Saffron & Cardamom Botanical Cooler",
+      "orderId": "ord-1001",
+      "userId": "cust-elena",
+      "customerName": "Elena Vance",
+      "rating": 5,
+      "comment": "Bright Meyer lemon and delicate cardamom warmth—feels like a celebratory cocktail without the alcohol.",
+      "status": "published",
+      "createdAt": "2026-08-17T12:15:00.000Z"
+    },
+    {
+      "id": "rev-8",
+      "foodId": "food-truffle-arancini",
+      "foodName": "Black Truffle & Herb Arancini",
+      "orderId": "ord-1003",
+      "userId": "cust-claire",
+      "customerName": "Claire Moreau",
+      "rating": 4,
+      "comment": "Crisp golden shell and molten fontina center. Would order two portions next time.",
+      "status": "published",
+      "createdAt": "2026-10-29T19:15:00.000Z"
+    }
+  ],
+  "contactMessages": [
+    {
+      "id": "msg-1",
+      "name": "Marcus Sterling",
+      "email": "m.sterling@example.com",
+      "phone": "+1 (415) 555-0130",
+      "subject": "Private Anniversary Dining Inquiry",
+      "message": "Hello FoodieHub team, we are looking to reserve a private table for 10 guests next Friday evening with a custom tasting menu.",
+      "status": "new",
+      "createdAt": "2026-12-09T11:15:00.000Z"
+    }
+  ],
+  "carts": []
+}
