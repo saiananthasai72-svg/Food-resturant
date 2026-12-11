@@ -7,12 +7,6 @@ import { signAuthToken } from '../middleware/auth.ts';
 import type { User } from '../types.ts';
 import { isNonEmptyString, isValidEmail, isValidPhone } from '../utils/validation.ts';
 
-function timingSafeMatch(a: string, b: string): boolean {
-  const hashA = crypto.createHash('sha256').update(a).digest();
-  const hashB = crypto.createHash('sha256').update(b).digest();
-  return crypto.timingSafeEqual(hashA, hashB);
-}
-
 export async function signup(req: Request, res: Response): Promise<void> {
   const { fullName, email, phone, password, confirmPassword } = req.body ?? {};
 
@@ -140,29 +134,22 @@ export function updateProfile(req: AuthenticatedRequest, res: Response): void {
 export function getManagerStatus(_req: Request, res: Response): void {
   const store = getStore();
   const managerExists = store.users.some((u) => u.role === 'manager' && Boolean(u.passwordHash));
-  const envPasscodeConfigured = Boolean(process.env.MANAGER_ACCESS_PASSCODE?.trim());
   res.json({
     managerClaimed: managerExists,
-    envPasscodeConfigured,
+    envPasscodeConfigured: false,
   });
 }
 
 export async function setupFirstManager(req: Request, res: Response): Promise<void> {
   const store = getStore();
   const managerExists = store.users.some((u) => u.role === 'manager' && Boolean(u.passwordHash));
-  const envPasscode = process.env.MANAGER_ACCESS_PASSCODE?.trim() || '';
 
-  const { fullName, email, phone, password, confirmPassword, passcode } = req.body ?? {};
-
-  if (envPasscode) {
-    if (typeof passcode !== 'string' || !timingSafeMatch(passcode.trim(), envPasscode)) {
-      res.status(403).json({ error: 'Invalid manager setup passcode.' });
-      return;
-    }
-  } else if (managerExists) {
+  if (managerExists) {
     res.status(403).json({ error: 'Manager account is already configured. Please sign in.' });
     return;
   }
+
+  const { fullName, email, phone, password, confirmPassword } = req.body ?? {};
 
   if (!isNonEmptyString(fullName, 100)) {
     res.status(400).json({ error: 'Manager full name is required.' });
@@ -210,35 +197,8 @@ export async function setupFirstManager(req: Request, res: Response): Promise<vo
 }
 
 export async function managerLogin(req: Request, res: Response): Promise<void> {
-  const { email, password, passcode } = req.body ?? {};
-  const envPasscode = process.env.MANAGER_ACCESS_PASSCODE?.trim() || '';
+  const { email, password } = req.body ?? {};
   const store = getStore();
-
-  // Optional environment passcode override when configured
-  if (envPasscode && typeof passcode === 'string' && passcode.trim().length > 0) {
-    if (!timingSafeMatch(passcode.trim(), envPasscode)) {
-      res.status(401).json({ error: 'Invalid manager passcode.' });
-      return;
-    }
-    let manager = store.users.find((u) => u.role === 'manager');
-    if (!manager) {
-      const placeholderHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
-      manager = {
-        id: `mgr-${crypto.randomUUID()}`,
-        fullName: 'Executive Manager',
-        email: isValidEmail(email) ? email.trim().toLowerCase() : 'manager@foodiehub.local',
-        phone: '+1 (415) 555-0100',
-        passwordHash: placeholderHash,
-        role: 'manager',
-        createdAt: new Date().toISOString(),
-      };
-      store.users.push(manager);
-      saveStore(store);
-    }
-    const token = signAuthToken(manager.id, manager.role);
-    res.json({ token, user: toSafeUser(manager) });
-    return;
-  }
 
   if (!isValidEmail(email) || typeof password !== 'string' || password.length === 0) {
     res.status(400).json({ error: 'Please enter manager email and password.' });

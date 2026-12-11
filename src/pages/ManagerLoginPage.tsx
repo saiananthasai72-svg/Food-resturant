@@ -1,7 +1,8 @@
 import { KeyRound, Lock, Mail, Phone, ShieldCheck, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../services/api';
+import { apiRequest, checkBackendAvailable } from '../services/api';
+import { getDemoManagerAccountExists } from '../services/demoManagerStore';
 import type { AppRoute } from '../types';
 
 interface ManagerLoginPageProps {
@@ -9,8 +10,9 @@ interface ManagerLoginPageProps {
 }
 
 export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
-  const { isManager, managerLogin, setupFirstManager } = useAuth();
+  const { isManager, managerLogin, setupFirstManager, quickDemoManagerLogin } = useAuth();
   const [statusLoading, setStatusLoading] = useState(true);
+  const [backendConnected, setBackendConnected] = useState(true);
   const [managerClaimed, setManagerClaimed] = useState(true);
   const [envPasscodeConfigured, setEnvPasscodeConfigured] = useState(false);
 
@@ -33,20 +35,58 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
       onNavigate('manager-dashboard');
       return;
     }
-    apiRequest<{ managerClaimed: boolean; envPasscodeConfigured: boolean }>('/auth/manager/status')
-      .then((res) => {
-        setManagerClaimed(res.managerClaimed);
-        setEnvPasscodeConfigured(res.envPasscodeConfigured);
-      })
-      .catch(() => {
-        setManagerClaimed(true);
-      })
-      .finally(() => setStatusLoading(false));
+
+    let cancelled = false;
+    async function inspectPortalStatus() {
+      const available = await checkBackendAvailable();
+      if (cancelled) return;
+
+      if (!available) {
+        setBackendConnected(false);
+        setManagerClaimed(getDemoManagerAccountExists());
+        setEnvPasscodeConfigured(false);
+        setStatusLoading(false);
+        return;
+      }
+
+      setBackendConnected(true);
+      try {
+        const res = await apiRequest<{
+          managerClaimed: boolean;
+          envPasscodeConfigured: boolean;
+        }>('/auth/manager/status');
+        if (!cancelled) {
+          setManagerClaimed(res.managerClaimed);
+          setEnvPasscodeConfigured(res.envPasscodeConfigured);
+        }
+      } catch {
+        if (!cancelled) {
+          setBackendConnected(false);
+          setManagerClaimed(getDemoManagerAccountExists());
+          setEnvPasscodeConfigured(false);
+        }
+      } finally {
+        if (!cancelled) setStatusLoading(false);
+      }
+    }
+
+    inspectPortalStatus();
+    return () => {
+      cancelled = true;
+    };
   }, [isManager, onNavigate]);
 
   const handleFirstSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!fullName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     if (password.length < 8) {
       setError('Manager password must be at least 8 characters.');
       return;
@@ -77,6 +117,21 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!usePasscode) {
+      if (!email.trim() || !password) {
+        setError('Please enter both your manager email and password.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Please enter a valid email address.');
+        return;
+      }
+    } else if (!passcode.trim()) {
+      setError('Please enter your manager access passcode.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await managerLogin(
@@ -86,7 +141,24 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
       );
       onNavigate('manager-dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid manager credentials.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Invalid manager credentials. Please verify your email and password.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleQuickDemoAccess = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      await quickDemoManagerLogin();
+      onNavigate('manager-dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to start demo session.');
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +172,7 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
     );
   }
 
-  const showFirstRunSetup = !managerClaimed && !envPasscodeConfigured;
+  const showFirstRunSetup = !managerClaimed;
 
   return (
     <div className="max-w-md mx-auto px-4 py-14">
@@ -108,26 +180,55 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
         <div className="text-center space-y-2">
           <ShieldCheck className="w-10 h-10 text-[#C6973F] mx-auto" />
           <p className="text-xs font-semibold text-[#C6973F] tracking-wide">
-            {showFirstRunSetup ? 'First-Run Owner Setup' : 'Restricted Staff Portal'}
+            {!backendConnected
+              ? 'Demo-Only Mode · Local Browser Storage'
+              : showFirstRunSetup
+                ? 'First-Run Owner Setup'
+                : 'Restricted Staff Portal'}
           </p>
           <h1 className="font-display text-3xl font-bold">
             {showFirstRunSetup ? 'Claim Manager Account' : 'Manager Sign In'}
           </h1>
           <p className="text-xs text-[#C7D1CB] leading-relaxed">
-            {showFirstRunSetup
-              ? 'No manager account has been registered yet. Create the first restaurant manager account below to unlock the dashboard.'
-              : 'Authorized kitchen and restaurant managers only. Protected by role-based access control.'}
+            {!backendConnected
+              ? 'No backend server is connected. Manager credentials and dashboard updates run in demo-only mode using localStorage.'
+              : showFirstRunSetup
+                ? 'No manager account has been registered yet. Create the first restaurant manager account below to unlock the dashboard.'
+                : 'Authorized kitchen and restaurant managers only. Protected by role-based access control.'}
           </p>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-lg bg-red-950/80 border border-red-400/40 text-xs text-red-100">
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-red-950/80 border border-red-400/40 text-xs text-red-100"
+          >
             {error}
           </div>
         )}
 
         {showFirstRunSetup ? (
           <form onSubmit={handleFirstSetup} className="space-y-4">
+            {backendConnected && envPasscodeConfigured && (
+              <div>
+                <label htmlFor="mgr-setup-passcode" className="block text-xs font-semibold text-[#D7E0DA] mb-1.5">
+                  Server Setup Passcode
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-[#93A59B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="mgr-setup-passcode"
+                    type="password"
+                    required
+                    value={passcode}
+                    onChange={(e) => setPasscode(e.target.value)}
+                    placeholder="Enter MANAGER_ACCESS_PASSCODE"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#163829] border border-[#2A5844] text-sm text-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-[#C6973F]"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label htmlFor="mgr-name" className="block text-xs font-semibold text-[#D7E0DA] mb-1.5">
                 Manager Full Name
@@ -229,7 +330,7 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
           </form>
         ) : (
           <form onSubmit={handleLogin} className="space-y-4">
-            {envPasscodeConfigured && (
+            {backendConnected && envPasscodeConfigured && (
               <div className="flex items-center justify-end">
                 <button
                   type="button"
@@ -241,7 +342,7 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
               </div>
             )}
 
-            {usePasscode && envPasscodeConfigured ? (
+            {usePasscode && backendConnected && envPasscodeConfigured ? (
               <div>
                 <label htmlFor="mgr-passcode" className="block text-xs font-semibold text-[#D7E0DA] mb-1.5">
                   Manager Access Passcode
@@ -307,6 +408,19 @@ export function ManagerLoginPage({ onNavigate }: ManagerLoginPageProps) {
               {submitting ? 'Verifying...' : 'Sign In to Dashboard'}
             </button>
           </form>
+        )}
+
+        {!backendConnected && (
+          <div className="pt-3 border-t border-[#1E4434] space-y-2.5">
+            <button
+              type="button"
+              onClick={handleQuickDemoAccess}
+              disabled={submitting}
+              className="w-full py-2.5 px-4 rounded-lg border border-[#C6973F]/60 text-[#C6973F] text-xs font-semibold hover:bg-[#163829] transition-colors"
+            >
+              Quick Demo Access (Demo-Only Mode · localStorage)
+            </button>
+          </div>
         )}
 
         <div className="pt-4 border-t border-[#1E4434] text-center">

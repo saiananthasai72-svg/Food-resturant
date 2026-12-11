@@ -1,5 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { apiRequest, setAuthTokenGetter } from '../services/api';
+import {
+  apiRequest,
+  checkBackendAvailable,
+  setAuthTokenGetter,
+} from '../services/api';
+import {
+  clearDemoManagerSession,
+  enterQuickDemoManager,
+  getDemoManagerSession,
+  loginDemoManager,
+  registerDemoManager,
+} from '../services/demoManagerStore';
 import type { User } from '../types';
 
 interface SignupInput {
@@ -24,10 +35,13 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isManager: boolean;
+  isDemoManagerMode: boolean;
+  backendAvailable: boolean | null;
   login: (email: string, password: string) => Promise<User>;
   signup: (input: SignupInput) => Promise<User>;
   managerLogin: (payload: { email?: string; password?: string; passcode?: string }) => Promise<User>;
   setupFirstManager: (input: ManagerSetupInput) => Promise<User>;
+  quickDemoManagerLogin: () => Promise<User>;
   updateProfile: (fullName: string, phone: string) => Promise<User>;
   logout: () => void;
 }
@@ -37,6 +51,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [isDemoManagerMode, setIsDemoManagerMode] = useState(false);
+  const [backendAvailable, setBackendAvailable] = useState<boolean | null>(null);
   const tokenRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -44,11 +60,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenGetter(() => tokenRef.current);
   }, [token]);
 
+  useEffect(() => {
+    let cancelled = false;
+    checkBackendAvailable().then((available) => {
+      if (cancelled) return;
+      setBackendAvailable(available);
+      if (!available) {
+        const demoUser = getDemoManagerSession();
+        if (demoUser) {
+          setUser(demoUser);
+          setIsDemoManagerMode(true);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const applySession = useCallback((nextToken: string, nextUser: User) => {
     tokenRef.current = nextToken;
     setAuthTokenGetter(() => tokenRef.current);
     setToken(nextToken);
     setUser(nextUser);
+    setIsDemoManagerMode(false);
   }, []);
 
   const login = useCallback(
@@ -77,6 +112,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const managerLogin = useCallback(
     async (payload: { email?: string; password?: string; passcode?: string }): Promise<User> => {
+      const available =
+        backendAvailable === null ? await checkBackendAvailable() : backendAvailable;
+      setBackendAvailable(available);
+
+      if (!available) {
+        const demoUser = loginDemoManager(payload.email || '', payload.password || '');
+        setToken(null);
+        tokenRef.current = null;
+        setUser(demoUser);
+        setIsDemoManagerMode(true);
+        return demoUser;
+      }
+
       const data = await apiRequest<{ token: string; user: User }>('/auth/manager/login', {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -84,11 +132,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       applySession(data.token, data.user);
       return data.user;
     },
-    [applySession],
+    [applySession, backendAvailable],
   );
 
   const setupFirstManager = useCallback(
     async (input: ManagerSetupInput): Promise<User> => {
+      const available =
+        backendAvailable === null ? await checkBackendAvailable() : backendAvailable;
+      setBackendAvailable(available);
+
+      if (!available) {
+        const demoUser = registerDemoManager(input);
+        setToken(null);
+        tokenRef.current = null;
+        setUser(demoUser);
+        setIsDemoManagerMode(true);
+        return demoUser;
+      }
+
       const data = await apiRequest<{ token: string; user: User }>('/auth/manager/setup', {
         method: 'POST',
         body: JSON.stringify(input),
@@ -96,8 +157,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       applySession(data.token, data.user);
       return data.user;
     },
-    [applySession],
+    [applySession, backendAvailable],
   );
+
+  const quickDemoManagerLogin = useCallback(async (): Promise<User> => {
+    const demoUser = enterQuickDemoManager();
+    setToken(null);
+    tokenRef.current = null;
+    setUser(demoUser);
+    setIsDemoManagerMode(true);
+    return demoUser;
+  }, []);
 
   const updateProfile = useCallback(async (fullName: string, phone: string): Promise<User> => {
     const data = await apiRequest<{ user: User }>('/auth/profile', {
@@ -112,6 +182,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     tokenRef.current = null;
     setToken(null);
     setUser(null);
+    setIsDemoManagerMode(false);
+    clearDemoManagerSession();
   }, []);
 
   return (
@@ -119,12 +191,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         token,
-        isAuthenticated: Boolean(user && token),
+        isAuthenticated: Boolean(user && (token || isDemoManagerMode)),
         isManager: user?.role === 'manager',
+        isDemoManagerMode,
+        backendAvailable,
         login,
         signup,
         managerLogin,
         setupFirstManager,
+        quickDemoManagerLogin,
         updateProfile,
         logout,
       }}

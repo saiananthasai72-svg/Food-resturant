@@ -22,6 +22,12 @@ import { ManagerCharts } from '../components/ManagerCharts';
 import { StarRating } from '../components/StarRating';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
+import {
+  buildDemoDashboard,
+  getDemoWorkspace,
+  saveDemoWorkspace,
+  updateDemoOrderStatus,
+} from '../services/demoManagerStore';
 import type {
   AppRoute,
   Category,
@@ -65,7 +71,7 @@ const GALLERY_PRESETS = [
 ];
 
 export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) {
-  const { isManager, user, logout } = useAuth();
+  const { isManager, isDemoManagerMode, user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [loading, setLoading] = useState(true);
   const [bannerError, setBannerError] = useState('');
@@ -107,6 +113,25 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     if (!isManager) return;
     setLoading(true);
     setBannerError('');
+
+    if (isDemoManagerMode) {
+      const ws = getDemoWorkspace();
+      setDashboard(buildDemoDashboard(ws));
+      setFoods(ws.foods);
+      setCategories(
+        ws.categories.map((c) => ({
+          ...c,
+          itemCount: ws.foods.filter((f) => f.categoryId === c.id).length,
+        })),
+      );
+      setOrders(ws.orders);
+      setReviews(ws.reviews);
+      setCustomers(ws.customers);
+      setMessages(ws.messages);
+      setLoading(false);
+      return;
+    }
+
     try {
       const [dashRes, foodsRes, catRes, ordRes, revRes, custRes, msgRes] = await Promise.all([
         apiRequest<ManagerDashboardData>('/manager/dashboard'),
@@ -129,7 +154,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     } finally {
       setLoading(false);
     }
-  }, [isManager]);
+  }, [isManager, isDemoManagerMode]);
 
   useEffect(() => {
     loadAll();
@@ -203,11 +228,15 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
         reader.onerror = () => reject(new Error('Could not read file.'));
         reader.readAsDataURL(file);
       });
-      const res = await apiRequest<{ imageUrl: string }>('/foods/upload-image', {
-        method: 'POST',
-        body: JSON.stringify({ dataUrl }),
-      });
-      setFoodForm((prev) => ({ ...prev, image: res.imageUrl }));
+      if (isDemoManagerMode) {
+        setFoodForm((prev) => ({ ...prev, image: dataUrl }));
+      } else {
+        const res = await apiRequest<{ imageUrl: string }>('/foods/upload-image', {
+          method: 'POST',
+          body: JSON.stringify({ dataUrl }),
+        });
+        setFoodForm((prev) => ({ ...prev, image: res.imageUrl }));
+      }
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Image upload failed.');
     } finally {
@@ -233,7 +262,27 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
         discountPercent: Number(foodForm.discountPercent) || 0,
         isAvailable: foodForm.isAvailable,
       };
-      if (editingFood) {
+
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        const cat = ws.categories.find((c) => c.id === payload.categoryId);
+        if (editingFood) {
+          const target = ws.foods.find((f) => f.id === editingFood.id);
+          if (target) {
+            Object.assign(target, payload, { categoryName: cat?.name || target.categoryName });
+          }
+        } else {
+          ws.foods.unshift({
+            ...payload,
+            id: `demo-food-${Date.now()}`,
+            categoryName: cat?.name || 'Specials',
+            avgRating: 0,
+            reviewCount: 0,
+            createdAt: new Date().toISOString(),
+          });
+        }
+        saveDemoWorkspace(ws);
+      } else if (editingFood) {
         await apiRequest(`/foods/${editingFood.id}`, {
           method: 'PATCH',
           body: JSON.stringify(payload),
@@ -256,7 +305,13 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
   const handleDeleteFood = async (id: string) => {
     setBannerError('');
     try {
-      await apiRequest(`/foods/${id}`, { method: 'DELETE' });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        ws.foods = ws.foods.filter((f) => f.id !== id);
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/foods/${id}`, { method: 'DELETE' });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete dish.');
@@ -267,10 +322,17 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     const val = Number(newPriceStr);
     if (!Number.isFinite(val) || val <= 0 || val === food.price) return;
     try {
-      await apiRequest(`/foods/${food.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ price: val }),
-      });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        const target = ws.foods.find((f) => f.id === food.id);
+        if (target) target.price = Math.round(val * 100) / 100;
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/foods/${food.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ price: val }),
+        });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update price.');
@@ -281,7 +343,26 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     e.preventDefault();
     setBannerError('');
     try {
-      if (editingCat) {
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        if (editingCat) {
+          const target = ws.categories.find((c) => c.id === editingCat.id);
+          if (target) {
+            target.name = catName.trim();
+            target.description = catDesc.trim();
+          }
+          setEditingCat(null);
+        } else {
+          ws.categories.push({
+            id: `demo-cat-${Date.now()}`,
+            name: catName.trim(),
+            slug: catName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            description: catDesc.trim(),
+            displayOrder: ws.categories.length + 1,
+          });
+        }
+        saveDemoWorkspace(ws);
+      } else if (editingCat) {
         await apiRequest(`/categories/${editingCat.id}`, {
           method: 'PATCH',
           body: JSON.stringify({ name: catName, description: catDesc }),
@@ -304,7 +385,16 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
   const handleDeleteCategory = async (id: string) => {
     setBannerError('');
     try {
-      await apiRequest(`/categories/${id}`, { method: 'DELETE' });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        if (ws.foods.some((f) => f.categoryId === id)) {
+          throw new Error('Move or delete dishes in this category first.');
+        }
+        ws.categories = ws.categories.filter((c) => c.id !== id);
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/categories/${id}`, { method: 'DELETE' });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete category.');
@@ -314,10 +404,14 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     setBannerError('');
     try {
-      await apiRequest(`/orders/${orderId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-      });
+      if (isDemoManagerMode) {
+        updateDemoOrderStatus(orderId, status);
+      } else {
+        await apiRequest(`/orders/${orderId}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Failed to update order status.');
@@ -327,10 +421,17 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
   const handleModerateReview = async (review: Review) => {
     const nextStatus = review.status === 'published' ? 'hidden' : 'published';
     try {
-      await apiRequest(`/reviews/${review.id}/moderate`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: nextStatus }),
-      });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        const target = ws.reviews.find((r) => r.id === review.id);
+        if (target) target.status = nextStatus;
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/reviews/${review.id}/moderate`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+        });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update review.');
@@ -339,7 +440,13 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
 
   const handleDeleteReview = async (id: string) => {
     try {
-      await apiRequest(`/reviews/${id}`, { method: 'DELETE' });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        ws.reviews = ws.reviews.filter((r) => r.id !== id);
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/reviews/${id}`, { method: 'DELETE' });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete review.');
@@ -349,10 +456,17 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
   const handleToggleMessageStatus = async (msg: ContactMessage) => {
     const next = msg.status === 'new' ? 'resolved' : 'new';
     try {
-      await apiRequest(`/contact/${msg.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: next }),
-      });
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        const target = ws.messages.find((m) => m.id === msg.id);
+        if (target) target.status = next;
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/contact/${msg.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: next }),
+        });
+      }
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update message.');
@@ -380,7 +494,9 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       <aside className="lg:w-64 bg-[#0F281E] text-[#FAF8F3] border-b lg:border-b-0 lg:border-r border-[#1E4434] p-5 flex flex-col justify-between shrink-0">
         <div className="space-y-6">
           <div className="pb-4 border-b border-[#1E4434]">
-            <p className="text-xs font-semibold text-[#C6973F]">Kitchen Control</p>
+            <p className="text-xs font-semibold text-[#C6973F]">
+              {isDemoManagerMode ? 'Demo-Only Mode · localStorage' : 'Kitchen Control'}
+            </p>
             <h1 className="font-display text-xl font-bold mt-0.5">Manager Portal</h1>
             <p className="text-xs text-[#A3B3AA] truncate mt-1">{user?.fullName}</p>
           </div>
