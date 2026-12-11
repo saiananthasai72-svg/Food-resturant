@@ -1,4 +1,40 @@
-import type { Category, DatabaseStore, FoodItem, Order, Review, User } from '../types.ts';
+import type { Category, Coupon, DatabaseStore, FoodItem, Order, Review, User } from '../types.ts';
+
+export const DEFAULT_DEMO_COUPONS: Coupon[] = [
+  {
+    code: 'WELCOME10',
+    description: '10% off orders $20 or more (Demo Promo)',
+    discountType: 'percent',
+    value: 10,
+    minOrder: 20,
+    isActive: true,
+  },
+  {
+    code: 'FEAST15',
+    description: '15% off orders $40 or more (Demo Promo)',
+    discountType: 'percent',
+    value: 15,
+    minOrder: 40,
+    isActive: true,
+  },
+  {
+    code: 'CHEF5',
+    description: '$5.00 off orders $25 or more (Demo Promo)',
+    discountType: 'fixed',
+    value: 5,
+    minOrder: 25,
+    isActive: true,
+  },
+];
+
+export const DEFAULT_STOCK_CONFIG: Record<string, { stockQuantity: number; lowStockThreshold: number }> = {
+  'food-truffle-arancini': { stockQuantity: 14, lowStockThreshold: 5 },
+  'food-burrata-margherita': { stockQuantity: 4, lowStockThreshold: 6 },
+  'food-wagyu-smash': { stockQuantity: 3, lowStockThreshold: 5 },
+  'food-hyderabadi-biryani': { stockQuantity: 12, lowStockThreshold: 5 },
+  'food-awadhi-lamb-biryani': { stockQuantity: 5, lowStockThreshold: 5 },
+  'food-molten-gold-fondant': { stockQuantity: 18, lowStockThreshold: 6 },
+};
 
 const IMG_HERO = '/src/assets/images/hero_foodiehub_dining_1796997685075.jpg';
 const IMG_PIZZA = '/src/assets/images/dish_artisan_pizza_1796997685296.jpg';
@@ -89,6 +125,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 15,
       dietaryTag: 'Vegetarian',
+      stockQuantity: 14,
+      lowStockThreshold: 5,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(90),
@@ -125,6 +163,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 18,
       dietaryTag: 'Vegetarian',
+      stockQuantity: 4,
+      lowStockThreshold: 6,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(85),
@@ -161,6 +201,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 16,
       dietaryTag: 'Chef Signature',
+      stockQuantity: 3,
+      lowStockThreshold: 5,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(80),
@@ -197,6 +239,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 25,
       dietaryTag: 'Gluten Free',
+      stockQuantity: 12,
+      lowStockThreshold: 5,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(74),
@@ -215,6 +259,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 28,
       dietaryTag: 'Chef Signature',
+      stockQuantity: 5,
+      lowStockThreshold: 5,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(70),
@@ -269,6 +315,8 @@ export function createInitialSeedData(): DatabaseStore {
       isAvailable: true,
       prepTimeMinutes: 14,
       dietaryTag: 'Vegetarian',
+      stockQuantity: 18,
+      lowStockThreshold: 6,
       avgRating: 0,
       reviewCount: 0,
       createdAt: daysAgo(60),
@@ -382,10 +430,9 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Delivered',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(120, 17) },
-        { status: 'Confirmed', timestamp: daysAgo(120, 17) },
+        { status: 'Placed', timestamp: daysAgo(120, 17) },
         { status: 'Preparing', timestamp: daysAgo(120, 18) },
-        { status: 'Out for Delivery', timestamp: daysAgo(120, 18) },
+        { status: 'Ready', timestamp: daysAgo(120, 18) },
         { status: 'Delivered', timestamp: daysAgo(120, 19) },
       ],
       createdAt: daysAgo(120, 17),
@@ -410,7 +457,7 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Delivered',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(85, 19) },
+        { status: 'Placed', timestamp: daysAgo(85, 19) },
         { status: 'Delivered', timestamp: daysAgo(85, 20) },
       ],
       createdAt: daysAgo(85, 19),
@@ -435,7 +482,7 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Delivered',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(45, 18) },
+        { status: 'Placed', timestamp: daysAgo(45, 18) },
         { status: 'Delivered', timestamp: daysAgo(45, 19) },
       ],
       createdAt: daysAgo(45, 18),
@@ -460,7 +507,7 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Delivered',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(18, 20) },
+        { status: 'Placed', timestamp: daysAgo(18, 20) },
         { status: 'Delivered', timestamp: daysAgo(18, 21) },
       ],
       createdAt: daysAgo(18, 20),
@@ -485,7 +532,7 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Delivered',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(4, 19) },
+        { status: 'Placed', timestamp: daysAgo(4, 19) },
         { status: 'Delivered', timestamp: daysAgo(4, 20) },
       ],
       createdAt: daysAgo(4, 19),
@@ -510,8 +557,7 @@ export function createInitialSeedData(): DatabaseStore {
       paymentMethod: 'Cash on Delivery',
       status: 'Preparing',
       statusHistory: [
-        { status: 'Pending', timestamp: daysAgo(0, 12) },
-        { status: 'Confirmed', timestamp: daysAgo(0, 12) },
+        { status: 'Placed', timestamp: daysAgo(0, 12) },
         { status: 'Preparing', timestamp: daysAgo(0, 12) },
       ],
       createdAt: daysAgo(0, 12),
@@ -637,6 +683,8 @@ export function createInitialSeedData(): DatabaseStore {
       },
     ],
     carts: [],
+    coupons: DEFAULT_DEMO_COUPONS.map((c) => ({ ...c })),
+    wishlists: [],
   };
 }
 

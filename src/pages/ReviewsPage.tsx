@@ -4,6 +4,7 @@ import { DishImage } from '../components/DishImage';
 import { StarRating } from '../components/StarRating';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 import type { AppRoute, EligibleReviewItem, FoodItem, Review } from '../types';
 
@@ -14,6 +15,7 @@ interface ReviewsPageProps {
 export function ReviewsPage({ onNavigate }: ReviewsPageProps) {
   const { isAuthenticated, user } = useAuth();
   const { addItem } = useCart();
+  const { showToast } = useToast();
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [highestRated, setHighestRated] = useState<FoodItem[]>([]);
@@ -87,6 +89,7 @@ export function ReviewsPage({ onNavigate }: ReviewsPageProps) {
       setComment('');
       setRating(5);
       setSubmitStatus({ type: 'ok', text: 'Thank you! Your verified review has been published.' });
+      showToast('Verified review published.', { type: 'success' });
       await Promise.all([loadReviews(), loadEligible()]);
     } catch (err) {
       setSubmitStatus({
@@ -221,6 +224,7 @@ export function ReviewsPage({ onNavigate }: ReviewsPageProps) {
             <form onSubmit={handleSubmitReview} className="space-y-4">
               {submitStatus && (
                 <div
+                  role={submitStatus.type === 'err' ? 'alert' : 'status'}
                   className={`p-3 rounded-lg text-xs font-medium ${
                     submitStatus.type === 'ok'
                       ? 'bg-[#E9F2EC] text-[#163829] border border-[#C8DEC9]'

@@ -1,8 +1,10 @@
 import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useState } from 'react';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
 export function ContactPage() {
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -16,12 +18,26 @@ export function ContactPage() {
     e.preventDefault();
     setError('');
     setSubmitted(false);
+    if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter your name and a valid email address.');
+      return;
+    }
+    if (message.trim().length < 10) {
+      setError('Please write at least 10 characters in your message.');
+      return;
+    }
     setSubmitting(true);
 
     try {
       await apiRequest('/contact', {
         method: 'POST',
-        body: JSON.stringify({ name, email, phone, subject, message }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          subject: subject.trim(),
+          message: message.trim(),
+        }),
       });
       setSubmitted(true);
       setName('');
@@ -29,6 +45,7 @@ export function ContactPage() {
       setPhone('');
       setSubject('');
       setMessage('');
+      showToast('Message sent to the FoodieHub hospitality team.', { type: 'success' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send message.');
     } finally {
@@ -136,7 +153,10 @@ export function ContactPage() {
           )}
 
           {error && (
-            <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
+            <div
+              role="alert"
+              className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+            >
               {error}
             </div>
           )}

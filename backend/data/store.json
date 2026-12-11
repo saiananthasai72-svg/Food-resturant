@@ -103,7 +103,9 @@
       "dietaryTag": "Vegetarian",
       "avgRating": 4,
       "reviewCount": 1,
-      "createdAt": "2026-09-12T18:15:00.000Z"
+      "createdAt": "2026-09-12T18:15:00.000Z",
+      "stockQuantity": 14,
+      "lowStockThreshold": 5
     },
     {
       "id": "food-charred-paneer-tikka",
@@ -139,7 +141,9 @@
       "dietaryTag": "Vegetarian",
       "avgRating": 5,
       "reviewCount": 1,
-      "createdAt": "2026-09-17T18:15:00.000Z"
+      "createdAt": "2026-09-17T18:15:00.000Z",
+      "stockQuantity": 4,
+      "lowStockThreshold": 6
     },
     {
       "id": "food-wild-mushroom-pie",
@@ -175,7 +179,9 @@
       "dietaryTag": "Chef Signature",
       "avgRating": 5,
       "reviewCount": 1,
-      "createdAt": "2026-09-22T18:15:00.000Z"
+      "createdAt": "2026-09-22T18:15:00.000Z",
+      "stockQuantity": 3,
+      "lowStockThreshold": 5
     },
     {
       "id": "food-smoky-portobello-burger",
@@ -211,7 +217,9 @@
       "dietaryTag": "Gluten Free",
       "avgRating": 5,
       "reviewCount": 1,
-      "createdAt": "2026-09-28T18:15:00.000Z"
+      "createdAt": "2026-09-28T18:15:00.000Z",
+      "stockQuantity": 12,
+      "lowStockThreshold": 5
     },
     {
       "id": "food-awadhi-lamb-biryani",
@@ -229,7 +237,9 @@
       "dietaryTag": "Chef Signature",
       "avgRating": 5,
       "reviewCount": 1,
-      "createdAt": "2026-10-02T18:15:00.000Z"
+      "createdAt": "2026-10-02T18:15:00.000Z",
+      "stockQuantity": 5,
+      "lowStockThreshold": 5
     },
     {
       "id": "food-butter-chicken",
@@ -283,7 +293,9 @@
       "dietaryTag": "Vegetarian",
       "avgRating": 5,
       "reviewCount": 1,
-      "createdAt": "2026-10-12T18:15:00.000Z"
+      "createdAt": "2026-10-12T18:15:00.000Z",
+      "stockQuantity": 18,
+      "lowStockThreshold": 6
     },
     {
       "id": "food-pistachio-rasmalai",
@@ -380,11 +392,11 @@
       "status": "Delivered",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-08-13T17:15:00.000Z"
         },
         {
-          "status": "Confirmed",
+          "status": "Placed",
           "timestamp": "2026-08-13T17:15:00.000Z"
         },
         {
@@ -392,7 +404,7 @@
           "timestamp": "2026-08-13T18:15:00.000Z"
         },
         {
-          "status": "Out for Delivery",
+          "status": "Ready",
           "timestamp": "2026-08-13T18:15:00.000Z"
         },
         {
@@ -401,7 +413,8 @@
         }
       ],
       "createdAt": "2026-08-13T17:15:00.000Z",
-      "updatedAt": "2026-08-13T19:15:00.000Z"
+      "updatedAt": "2026-08-13T19:15:00.000Z",
+      "discountAmount": 0
     },
     {
       "id": "ord-1002",
@@ -435,7 +448,7 @@
       "status": "Delivered",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-09-17T19:15:00.000Z"
         },
         {
@@ -444,7 +457,8 @@
         }
       ],
       "createdAt": "2026-09-17T19:15:00.000Z",
-      "updatedAt": "2026-09-17T20:15:00.000Z"
+      "updatedAt": "2026-09-17T20:15:00.000Z",
+      "discountAmount": 0
     },
     {
       "id": "ord-1003",
@@ -478,7 +492,7 @@
       "status": "Delivered",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-10-27T18:15:00.000Z"
         },
         {
@@ -487,7 +501,8 @@
         }
       ],
       "createdAt": "2026-10-27T18:15:00.000Z",
-      "updatedAt": "2026-10-27T19:15:00.000Z"
+      "updatedAt": "2026-10-27T19:15:00.000Z",
+      "discountAmount": 0
     },
     {
       "id": "ord-1004",
@@ -521,7 +536,7 @@
       "status": "Delivered",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-11-23T20:15:00.000Z"
         },
         {
@@ -530,7 +545,8 @@
         }
       ],
       "createdAt": "2026-11-23T20:15:00.000Z",
-      "updatedAt": "2026-11-23T21:15:00.000Z"
+      "updatedAt": "2026-11-23T21:15:00.000Z",
+      "discountAmount": 0
     },
     {
       "id": "ord-1005",
@@ -564,7 +580,7 @@
       "status": "Delivered",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-12-07T19:15:00.000Z"
         },
         {
@@ -573,7 +589,8 @@
         }
       ],
       "createdAt": "2026-12-07T19:15:00.000Z",
-      "updatedAt": "2026-12-07T20:15:00.000Z"
+      "updatedAt": "2026-12-07T20:15:00.000Z",
+      "discountAmount": 0
     },
     {
       "id": "ord-1006",
@@ -607,11 +624,11 @@
       "status": "Preparing",
       "statusHistory": [
         {
-          "status": "Pending",
+          "status": "Placed",
           "timestamp": "2026-12-11T12:15:00.000Z"
         },
         {
-          "status": "Confirmed",
+          "status": "Placed",
           "timestamp": "2026-12-11T12:15:00.000Z"
         },
         {
@@ -620,7 +637,8 @@
         }
       ],
       "createdAt": "2026-12-11T12:15:00.000Z",
-      "updatedAt": "2026-12-11T12:15:00.000Z"
+      "updatedAt": "2026-12-11T12:15:00.000Z",
+      "discountAmount": 0
     }
   ],
   "reviews": [
@@ -733,5 +751,32 @@
       "createdAt": "2026-12-09T11:15:00.000Z"
     }
   ],
-  "carts": []
+  "carts": [],
+  "coupons": [
+    {
+      "code": "WELCOME10",
+      "description": "10% off orders $20 or more (Demo Promo)",
+      "discountType": "percent",
+      "value": 10,
+      "minOrder": 20,
+      "isActive": true
+    },
+    {
+      "code": "FEAST15",
+      "description": "15% off orders $40 or more (Demo Promo)",
+      "discountType": "percent",
+      "value": 15,
+      "minOrder": 40,
+      "isActive": true
+    },
+    {
+      "code": "CHEF5",
+      "description": "$5.00 off orders $25 or more (Demo Promo)",
+      "discountType": "fixed",
+      "value": 5,
+      "minOrder": 25,
+      "isActive": true
+    }
+  ],
+  "wishlists": []
 }

@@ -1,17 +1,20 @@
-import { Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
+import { Heart, Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import type { AppRoute } from '../types';
 
 interface NavbarProps {
   currentRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
+  onOpenWishlist: () => void;
 }
 
-export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
+export function Navbar({ currentRoute, onNavigate, onOpenWishlist }: NavbarProps) {
   const { isAuthenticated, isManager, user } = useAuth();
   const { itemCount, openDrawer } = useCart();
+  const { wishlistCount } = useWishlist();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks: { label: string; route: AppRoute }[] = [
@@ -63,9 +66,9 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
           })}
         </nav>
 
-        {/* Zone 3: Account / Manager & Primary Cart Action */}
-        <div className="flex items-center gap-4 shrink-0">
-          <div className="hidden md:flex items-center gap-5 text-sm font-medium">
+        {/* Zone 3: Account / Manager, Saved Wishlist & Primary Cart Action */}
+        <div className="flex items-center gap-3.5 shrink-0">
+          <div className="hidden md:flex items-center gap-4 text-sm font-medium">
             {isAuthenticated ? (
               <button
                 type="button"
@@ -106,6 +109,23 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              onOpenWishlist();
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4CBB8] text-[#0F281E] text-sm font-medium hover:bg-[#EFE9DC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6973F]"
+            aria-label={`Open wishlist with ${wishlistCount} saved dishes`}
+          >
+            <Heart
+              className={`w-4 h-4 ${
+                wishlistCount > 0 ? 'fill-[#C6973F] text-[#C6973F]' : 'text-[#4A5A52]'
+              }`}
+            />
+            <span className="font-mono-tabular text-xs font-semibold">({wishlistCount})</span>
+          </button>
 
           <button
             type="button"
@@ -150,7 +170,19 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               </button>
             ))}
           </div>
-          <div className="pt-3 border-t border-[#E4DDD0] flex flex-wrap items-center gap-3">
+          <div className="pt-3 border-t border-[#E4DDD0] flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenWishlist();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4CBB8] text-[#0F281E] text-sm font-medium"
+            >
+              <Heart className="w-4 h-4 text-[#C6973F]" />
+              <span>Wishlist ({wishlistCount})</span>
+            </button>
+
             {isAuthenticated ? (
               <button
                 type="button"

@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Check,
   Edit3,
   Eye,
@@ -21,6 +22,7 @@ import { DishImage } from '../components/DishImage';
 import { ManagerCharts } from '../components/ManagerCharts';
 import { StarRating } from '../components/StarRating';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 import {
   buildDemoDashboard,
@@ -54,10 +56,9 @@ type TabKey =
   | 'messages';
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
-  'Pending',
-  'Confirmed',
+  'Placed',
   'Preparing',
-  'Out for Delivery',
+  'Ready',
   'Delivered',
   'Cancelled',
 ];
@@ -72,6 +73,7 @@ const GALLERY_PRESETS = [
 
 export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) {
   const { isManager, isDemoManagerMode, user, logout } = useAuth();
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [loading, setLoading] = useState(true);
   const [bannerError, setBannerError] = useState('');
@@ -100,6 +102,8 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     isSpecialOffer: false,
     discountPercent: '0',
     isAvailable: true,
+    stockQuantity: '',
+    lowStockThreshold: '5',
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingFood, setSavingFood] = useState(false);
@@ -160,6 +164,15 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    if (!foodModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFoodModalOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [foodModalOpen]);
+
   if (!isManager) {
     return (
       <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
@@ -194,6 +207,8 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       isSpecialOffer: false,
       discountPercent: '0',
       isAvailable: true,
+      stockQuantity: '',
+      lowStockThreshold: '5',
     });
     setFoodModalOpen(true);
   };
@@ -212,6 +227,10 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       isSpecialOffer: food.isSpecialOffer,
       discountPercent: String(food.discountPercent),
       isAvailable: food.isAvailable,
+      stockQuantity:
+        typeof food.stockQuantity === 'number' ? String(food.stockQuantity) : '',
+      lowStockThreshold:
+        typeof food.lowStockThreshold === 'number' ? String(food.lowStockThreshold) : '5',
     });
     setFoodModalOpen(true);
   };
@@ -249,18 +268,34 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
     setSavingFood(true);
     setBannerError('');
     try {
+      const stockTrimmed = foodForm.stockQuantity.trim();
+      const thresholdTrimmed = foodForm.lowStockThreshold.trim();
+      const stockQuantity = stockTrimmed === '' ? null : Math.max(0, Math.floor(Number(stockTrimmed)));
+      const lowStockThreshold =
+        stockQuantity === null
+          ? null
+          : thresholdTrimmed === ''
+            ? 5
+            : Math.max(0, Math.floor(Number(thresholdTrimmed)));
+
+      if (stockTrimmed !== '' && !Number.isFinite(Number(stockTrimmed))) {
+        throw new Error('Stock quantity must be a valid whole number.');
+      }
+
       const payload = {
-        name: foodForm.name,
-        description: foodForm.description,
+        name: foodForm.name.trim(),
+        description: foodForm.description.trim(),
         price: Number(foodForm.price),
         categoryId: foodForm.categoryId,
         image: foodForm.image,
         prepTimeMinutes: Number(foodForm.prepTimeMinutes) || 18,
-        dietaryTag: foodForm.dietaryTag,
+        dietaryTag: foodForm.dietaryTag.trim() || 'Chef Signature',
         isPopular: foodForm.isPopular,
         isSpecialOffer: foodForm.isSpecialOffer,
-        discountPercent: Number(foodForm.discountPercent) || 0,
+        discountPercent: foodForm.isSpecialOffer ? Number(foodForm.discountPercent) || 0 : 0,
         isAvailable: foodForm.isAvailable,
+        stockQuantity,
+        lowStockThreshold,
       };
 
       if (isDemoManagerMode) {
@@ -294,11 +329,43 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
         });
       }
       setFoodModalOpen(false);
+      showToast(editingFood ? `Updated "${payload.name}".` : `Added "${payload.name}" to the menu.`, {
+        type: 'success',
+      });
       await loadAll();
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Failed to save dish.');
+      const msg = err instanceof Error ? err.message : 'Failed to save dish.';
+      setBannerError(msg);
+      showToast(msg, { type: 'error' });
     } finally {
       setSavingFood(false);
+    }
+  };
+
+  const handleToggleAvailability = async (food: FoodItem) => {
+    setBannerError('');
+    const nextAvailable = !food.isAvailable;
+    try {
+      if (isDemoManagerMode) {
+        const ws = getDemoWorkspace();
+        const target = ws.foods.find((f) => f.id === food.id);
+        if (target) target.isAvailable = nextAvailable;
+        saveDemoWorkspace(ws);
+      } else {
+        await apiRequest(`/foods/${food.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isAvailable: nextAvailable }),
+        });
+      }
+      showToast(
+        `${food.name} marked ${nextAvailable ? 'available' : 'unavailable'}.`,
+        { type: 'info' },
+      );
+      await loadAll();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not update availability.';
+      setBannerError(msg);
+      showToast(msg, { type: 'error' });
     }
   };
 
@@ -312,9 +379,12 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       } else {
         await apiRequest(`/foods/${id}`, { method: 'DELETE' });
       }
+      showToast('Menu dish deleted.', { type: 'info' });
       await loadAll();
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not delete dish.');
+      const msg = err instanceof Error ? err.message : 'Could not delete dish.';
+      setBannerError(msg);
+      showToast(msg, { type: 'error' });
     }
   };
 
@@ -333,6 +403,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
           body: JSON.stringify({ price: val }),
         });
       }
+      showToast(`Updated price for ${food.name}.`, { type: 'success' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update price.');
@@ -376,6 +447,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       }
       setCatName('');
       setCatDesc('');
+      showToast(editingCat ? 'Category updated.' : 'Category created.', { type: 'success' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Failed to save category.');
@@ -395,6 +467,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       } else {
         await apiRequest(`/categories/${id}`, { method: 'DELETE' });
       }
+      showToast('Category deleted.', { type: 'info' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete category.');
@@ -412,6 +485,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
           body: JSON.stringify({ status }),
         });
       }
+      showToast(`Order status updated to ${status}.`, { type: 'success' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Failed to update order status.');
@@ -432,6 +506,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
           body: JSON.stringify({ status: nextStatus }),
         });
       }
+      showToast(`Review marked ${nextStatus}.`, { type: 'info' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update review.');
@@ -447,6 +522,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       } else {
         await apiRequest(`/reviews/${id}`, { method: 'DELETE' });
       }
+      showToast('Review deleted.', { type: 'info' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete review.');
@@ -467,6 +543,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
           body: JSON.stringify({ status: next }),
         });
       }
+      showToast(`Inquiry marked ${next}.`, { type: 'info' });
       await loadAll();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not update message.');
@@ -542,7 +619,10 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
       {/* Main Workspace */}
       <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6 overflow-x-hidden">
         {bannerError && (
-          <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 flex items-center justify-between">
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 flex items-center justify-between"
+          >
             <span>{bannerError}</span>
             <button type="button" onClick={() => setBannerError('')} aria-label="Dismiss error">
               <X className="w-4 h-4" />
@@ -613,6 +693,64 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
                     </p>
                   </div>
                 </div>
+
+                {/* Low-Stock Alerts (Configured Stock Items Only) */}
+                {dashboard.lowStockItems && dashboard.lowStockItems.length > 0 && (
+                  <div className="bg-[#FFF9ED] rounded-xl border border-[#E7C98A] p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <AlertTriangle className="w-5 h-5 text-[#9A6B12] shrink-0" />
+                        <div>
+                          <h3 className="font-display text-lg font-bold text-[#0F281E]">
+                            Low-Stock Kitchen Alerts ({dashboard.lowStockItems.length})
+                          </h3>
+                          <p className="text-xs text-[#6B5422]">
+                            Shown only for dishes with inventory tracking enabled that have reached their alert threshold.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('menu')}
+                        className="text-xs font-semibold text-[#0F281E] hover:text-[#B58428] underline underline-offset-2"
+                      >
+                        Manage Stock in Menu
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {dashboard.lowStockItems.map((item) => {
+                        const matchedFood = foods.find((f) => f.id === item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            className="bg-white rounded-lg border border-[#E4DDD0] p-3.5 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#0F281E] truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs font-mono-tabular text-[#8E5D08] mt-0.5">
+                                {item.stockQuantity === 0
+                                  ? 'Out of stock'
+                                  : `${item.stockQuantity} left`}{' '}
+                                · Alert ≤ {item.lowStockThreshold ?? 5}
+                              </p>
+                            </div>
+                            {matchedFood && (
+                              <button
+                                type="button"
+                                onClick={() => openEditFood(matchedFood)}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#0F281E] text-[#FAF8F3] text-xs font-semibold hover:bg-[#193F30] shrink-0"
+                              >
+                                Restock
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* 4 Analytics Charts */}
                 <ManagerCharts
@@ -705,6 +843,23 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
                   </button>
                 </div>
 
+                {dashboard?.lowStockItems && dashboard.lowStockItems.length > 0 && (
+                  <div className="bg-[#FFF9ED] rounded-xl border border-[#E7C98A] p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 text-sm text-[#0F281E]">
+                      <AlertTriangle className="w-4 h-4 text-[#9A6B12] shrink-0" />
+                      <span>
+                        <strong>{dashboard.lowStockItems.length}</strong> tracked{' '}
+                        {dashboard.lowStockItems.length === 1 ? 'dish is' : 'dishes are'} running low:{' '}
+                        <span className="text-[#6B5422]">
+                          {dashboard.lowStockItems
+                            .map((i) => `${i.name} (${i.stockQuantity})`)
+                            .join(', ')}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="bg-white rounded-xl border border-[#E4DDD0] overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead className="bg-[#F4EFE6] text-xs font-semibold text-[#2E4237] border-b border-[#E4DDD0]">
@@ -712,72 +867,103 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
                         <th className="px-4 py-3">Dish</th>
                         <th className="px-4 py-3">Category</th>
                         <th className="px-4 py-3">Price ($)</th>
+                        <th className="px-4 py-3">Stock</th>
                         <th className="px-4 py-3">Rating</th>
-                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Availability</th>
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EFE9DC]">
-                      {foods.map((food) => (
-                        <tr key={food.id} className="hover:bg-[#FAF8F3]/60">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-3">
-                              <DishImage
-                                src={food.image}
-                                alt={food.name}
-                                className="w-11 h-11 rounded-lg object-cover shrink-0 border border-[#E4DDD0]"
-                              />
-                              <div>
-                                <p className="font-semibold text-[#0F281E]">{food.name}</p>
-                                <p className="text-xs text-[#6B7971]">
-                                  {food.isPopular ? 'Popular' : 'Standard'}
-                                  {food.isSpecialOffer ? ` · Offer (-${food.discountPercent}%)` : ''}
-                                </p>
+                      {foods.map((food) => {
+                        const hasStock = typeof food.stockQuantity === 'number';
+                        const threshold =
+                          typeof food.lowStockThreshold === 'number' ? food.lowStockThreshold : 5;
+                        const isLowStock = hasStock && (food.stockQuantity as number) <= threshold;
+                        return (
+                          <tr key={food.id} className="hover:bg-[#FAF8F3]/60">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <DishImage
+                                  src={food.image}
+                                  alt={food.name}
+                                  className="w-11 h-11 rounded-lg object-cover shrink-0 border border-[#E4DDD0]"
+                                />
+                                <div>
+                                  <p className="font-semibold text-[#0F281E]">{food.name}</p>
+                                  <p className="text-xs text-[#6B7971]">
+                                    {food.isPopular ? 'Popular' : 'Standard'}
+                                    {food.isSpecialOffer ? ` · Offer (-${food.discountPercent}%)` : ''}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-[#4A5A52]">{food.categoryName}</td>
-                          <td className="px-4 py-3">
-                            <input
-                              type="number"
-                              step="0.50"
-                              min="1"
-                              defaultValue={food.price}
-                              onBlur={(e) => handleQuickPriceUpdate(food, e.target.value)}
-                              className="w-24 px-2.5 py-1 rounded border border-[#D4CBB8] font-mono-tabular text-xs font-semibold text-[#0F281E] bg-[#FAF8F3]"
-                              aria-label={`Price for ${food.name}`}
-                            />
-                          </td>
-                          <td className="px-4 py-3 font-mono-tabular text-xs text-[#0F281E]">
-                            {food.avgRating > 0 ? `${food.avgRating.toFixed(1)} (${food.reviewCount})` : '—'}
-                          </td>
-                          <td className="px-4 py-3 text-xs font-medium">
-                            {food.isAvailable ? (
-                              <span className="text-[#163829]">Available</span>
-                            ) : (
-                              <span className="text-red-700">Unavailable</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => openEditFood(food)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium text-[#0F281E] hover:bg-[#EFE9DC] mr-1"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteFood(food.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium text-red-700 hover:bg-red-50"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="px-4 py-3 text-[#4A5A52]">{food.categoryName}</td>
+                            <td className="px-4 py-3">
+                              <input
+                                type="number"
+                                step="0.50"
+                                min="1"
+                                defaultValue={food.price}
+                                onBlur={(e) => handleQuickPriceUpdate(food, e.target.value)}
+                                className="w-24 px-2.5 py-1 rounded border border-[#D4CBB8] font-mono-tabular text-xs font-semibold text-[#0F281E] bg-[#FAF8F3]"
+                                aria-label={`Price for ${food.name}`}
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              {hasStock ? (
+                                <span
+                                  className={`font-mono-tabular font-semibold ${
+                                    food.stockQuantity === 0
+                                      ? 'text-red-700'
+                                      : isLowStock
+                                        ? 'text-[#9A6B12]'
+                                        : 'text-[#163829]'
+                                  }`}
+                                >
+                                  {food.stockQuantity} left · ≤{threshold}
+                                </span>
+                              ) : (
+                                <span className="text-[#8A948E]">Unconfigured</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-mono-tabular text-xs text-[#0F281E]">
+                              {food.avgRating > 0 ? `${food.avgRating.toFixed(1)} (${food.reviewCount})` : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-xs font-medium">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAvailability(food)}
+                                aria-pressed={food.isAvailable}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors ${
+                                  food.isAvailable
+                                    ? 'bg-[#E9F2EC] border-[#C8DEC9] text-[#163829] hover:bg-[#DCEBDF]'
+                                    : 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                                }`}
+                              >
+                                <span>{food.isAvailable ? 'Available' : 'Unavailable'}</span>
+                              </button>
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => openEditFood(food)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium text-[#0F281E] hover:bg-[#EFE9DC] mr-1"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteFood(food.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -908,53 +1094,60 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
                 </div>
 
                 <div className="space-y-4">
-                  {filteredOrders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="bg-white rounded-xl border border-[#E4DDD0] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2 text-sm">
-                          <span className="font-mono-tabular font-bold text-[#0F281E]">
-                            {order.orderNumber}
-                          </span>
-                          <span className="text-[#6B7971]">·</span>
-                          <span className="font-semibold text-[#0F281E]">{order.customerName}</span>
-                          <span className="text-xs text-[#6B7971]">({order.customerPhone})</span>
-                        </div>
-                        <p className="text-xs text-[#4A5A52]">
-                          {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
-                        </p>
-                        <p className="text-xs text-[#6B7971]">
-                          Address: {order.deliveryAddress}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-4 shrink-0">
-                        <div className="text-right">
-                          <p className="font-mono-tabular text-base font-bold text-[#0F281E]">
-                            ${order.total.toFixed(2)}
-                          </p>
-                          <p className="text-[11px] text-[#6B7971]">{order.paymentMethod}</p>
-                        </div>
-
-                        <select
-                          value={order.status}
-                          onChange={(e) =>
-                            handleUpdateOrderStatus(order.id, e.target.value as OrderStatus)
-                          }
-                          aria-label={`Update status for order ${order.orderNumber}`}
-                          className="px-3 py-2 rounded-lg bg-[#FAF8F3] border border-[#D4CBB8] text-xs font-semibold text-[#0F281E] focus:outline-none focus:ring-2 focus:ring-[#C6973F]"
-                        >
-                          {ORDER_STATUS_OPTIONS.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                  {filteredOrders.length === 0 ? (
+                    <div className="bg-white rounded-xl border border-[#E4DDD0] p-10 text-center text-sm text-[#5A6B62]">
+                      No orders match the "{orderStatusFilter}" filter right now.
                     </div>
-                  ))}
+                  ) : (
+                    filteredOrders.map((order) => (
+                      <div
+                        key={order.id}
+                        className="bg-white rounded-xl border border-[#E4DDD0] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className="font-mono-tabular font-bold text-[#0F281E]">
+                              {order.orderNumber}
+                            </span>
+                            <span className="text-[#6B7971]">·</span>
+                            <span className="font-semibold text-[#0F281E]">{order.customerName}</span>
+                            <span className="text-xs text-[#6B7971]">({order.customerPhone})</span>
+                          </div>
+                          <p className="text-xs text-[#4A5A52]">
+                            {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                          </p>
+                          <p className="text-xs text-[#6B7971]">
+                            Address: {order.deliveryAddress}
+                            {order.couponCode ? ` · Promo ${order.couponCode}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-4 shrink-0">
+                          <div className="text-right">
+                            <p className="font-mono-tabular text-base font-bold text-[#0F281E]">
+                              ${order.total.toFixed(2)}
+                            </p>
+                            <p className="text-[11px] text-[#6B7971]">{order.paymentMethod}</p>
+                          </div>
+
+                          <select
+                            value={order.status}
+                            onChange={(e) =>
+                              handleUpdateOrderStatus(order.id, e.target.value as OrderStatus)
+                            }
+                            aria-label={`Update status for order ${order.orderNumber}`}
+                            className="px-3 py-2 rounded-lg bg-[#FAF8F3] border border-[#D4CBB8] text-xs font-semibold text-[#0F281E] focus:outline-none focus:ring-2 focus:ring-[#C6973F]"
+                          >
+                            {ORDER_STATUS_OPTIONS.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
@@ -1111,7 +1304,12 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
 
       {/* Add / Edit Food Modal */}
       {foodModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="food-modal-title"
+        >
           <div
             className="fixed inset-0 bg-[#0F281E]/60 backdrop-blur-xs"
             onClick={() => setFoodModalOpen(false)}
@@ -1122,7 +1320,7 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
             className="relative z-10 w-full max-w-xl bg-[#FAF8F3] rounded-2xl border border-[#E4DDD0] p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E4DDD0]">
-              <h3 className="font-display text-2xl font-bold text-[#0F281E]">
+              <h3 id="food-modal-title" className="font-display text-2xl font-bold text-[#0F281E]">
                 {editingFood ? `Edit ${editingFood.name}` : 'Add New Menu Dish'}
               </h3>
               <button
@@ -1220,6 +1418,45 @@ export function ManagerDashboardPage({ onNavigate }: ManagerDashboardPageProps) 
                   className="w-full px-3 py-2 rounded-lg bg-white border border-[#D4CBB8] text-sm"
                 />
               </div>
+            </div>
+
+            {/* Optional Stock & Low-Stock Threshold */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white rounded-xl border border-[#E4DDD0] p-3.5">
+              <div>
+                <label htmlFor="dish-stock" className="block text-xs font-semibold text-[#2E4237] mb-1">
+                  Stock Quantity (Optional)
+                </label>
+                <input
+                  id="dish-stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={foodForm.stockQuantity}
+                  onChange={(e) => setFoodForm((f) => ({ ...f, stockQuantity: e.target.value }))}
+                  placeholder="Leave blank if untracked"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAF8F3] border border-[#D4CBB8] text-sm font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="dish-threshold" className="block text-xs font-semibold text-[#2E4237] mb-1">
+                  Low-Stock Alert Threshold
+                </label>
+                <input
+                  id="dish-threshold"
+                  type="number"
+                  min="0"
+                  step="1"
+                  disabled={foodForm.stockQuantity.trim() === ''}
+                  value={foodForm.lowStockThreshold}
+                  onChange={(e) =>
+                    setFoodForm((f) => ({ ...f, lowStockThreshold: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-[#FAF8F3] border border-[#D4CBB8] text-sm font-mono-tabular disabled:opacity-50"
+                />
+              </div>
+              <p className="sm:col-span-2 text-[11px] text-[#6B7971]">
+                Low-stock alerts only appear for dishes with a configured stock quantity.
+              </p>
             </div>
 
             {/* Image Upload & Presets */}

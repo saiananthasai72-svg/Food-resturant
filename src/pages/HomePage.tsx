@@ -10,13 +10,13 @@ import type { AppRoute, FoodItem, Review } from '../types';
 
 interface HomePageProps {
   onNavigate: (route: AppRoute) => void;
-  onViewReviews: (food: FoodItem) => void;
+  onViewDetails: (food: FoodItem) => void;
 }
 
 const HERO_IMAGE = '/src/assets/images/hero_foodiehub_dining_1796997685075.jpg';
 const INTERIOR_IMAGE = '/src/assets/images/restaurant_interior_chefs_1796997686477.jpg';
 
-export function HomePage({ onNavigate, onViewReviews }: HomePageProps) {
+export function HomePage({ onNavigate, onViewDetails }: HomePageProps) {
   const { addItem } = useCart();
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -162,7 +162,7 @@ export function HomePage({ onNavigate, onViewReviews }: HomePageProps) {
                 key={food.id}
                 food={food}
                 onAddToCart={(item) => addItem(item)}
-                onViewReviews={onViewReviews}
+                onViewDetails={onViewDetails}
               />
             ))}
           </div>
@@ -192,7 +192,7 @@ export function HomePage({ onNavigate, onViewReviews }: HomePageProps) {
                 key={food.id}
                 food={food}
                 onAddToCart={(item) => addItem(item)}
-                onViewReviews={onViewReviews}
+                onViewDetails={onViewDetails}
               />
             ))}
           </div>

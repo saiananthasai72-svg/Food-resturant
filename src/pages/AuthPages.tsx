@@ -1,6 +1,7 @@
 import { ArrowRight, Lock, Mail, Phone, User } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import type { AppRoute } from '../types';
 
 interface AuthPageProps {
@@ -10,6 +11,7 @@ interface AuthPageProps {
 
 export function CustomerLoginPage({ onNavigate, redirectAfter = 'menu' }: AuthPageProps) {
   const { login } = useAuth();
+  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +27,7 @@ export function CustomerLoginPage({ onNavigate, redirectAfter = 'menu' }: AuthPa
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
+      showToast(`Welcome back, ${user.fullName}.`, { type: 'success' });
       onNavigate(user.role === 'manager' ? 'manager-dashboard' : redirectAfter);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
@@ -49,7 +52,10 @@ export function CustomerLoginPage({ onNavigate, redirectAfter = 'menu' }: AuthPa
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+          >
             {error}
           </div>
         )}
@@ -130,6 +136,7 @@ export function CustomerLoginPage({ onNavigate, redirectAfter = 'menu' }: AuthPa
 
 export function CustomerSignupPage({ onNavigate, redirectAfter = 'menu' }: AuthPageProps) {
   const { signup } = useAuth();
+  const { showToast } = useToast();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -141,6 +148,18 @@ export function CustomerSignupPage({ onNavigate, redirectAfter = 'menu' }: AuthP
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!fullName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!phone.trim() || phone.trim().length < 7) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
@@ -159,6 +178,7 @@ export function CustomerSignupPage({ onNavigate, redirectAfter = 'menu' }: AuthP
         password,
         confirmPassword,
       });
+      showToast('Account created! Welcome to FoodieHub.', { type: 'success' });
       onNavigate(redirectAfter);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create account.');
@@ -183,7 +203,10 @@ export function CustomerSignupPage({ onNavigate, redirectAfter = 'menu' }: AuthP
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+          >
             {error}
           </div>
         )}

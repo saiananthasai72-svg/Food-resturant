@@ -81,6 +81,15 @@ export function getDashboardStats(_req: Request, res: Response): void {
     count: publishedReviews.filter((r) => r.rating === stars).length,
   }));
 
+  // Low-stock alerts ONLY for items where stock is configured
+  const lowStockItems = store.foods
+    .filter((f) => {
+      if (f.stockQuantity === null || f.stockQuantity === undefined) return false;
+      const threshold = f.lowStockThreshold ?? 5;
+      return f.stockQuantity <= threshold;
+    })
+    .sort((a, b) => (a.stockQuantity ?? 0) - (b.stockQuantity ?? 0));
+
   res.json({
     metrics: {
       totalOrders,
@@ -90,6 +99,7 @@ export function getDashboardStats(_req: Request, res: Response): void {
       averageFoodRating,
       totalReviews: publishedReviews.length,
     },
+    lowStockItems,
     recentOrders,
     recentReviews,
     charts: {

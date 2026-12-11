@@ -59,6 +59,8 @@ function createInitialDemoWorkspace(): DemoWorkspaceState {
       isAvailable: true,
       prepTimeMinutes: 18,
       dietaryTag: 'Vegetarian',
+      stockQuantity: 4,
+      lowStockThreshold: 6,
       avgRating: 5.0,
       reviewCount: 1,
       createdAt: now,
@@ -77,6 +79,8 @@ function createInitialDemoWorkspace(): DemoWorkspaceState {
       isAvailable: true,
       prepTimeMinutes: 16,
       dietaryTag: 'Chef Signature',
+      stockQuantity: 3,
+      lowStockThreshold: 5,
       avgRating: 5.0,
       reviewCount: 1,
       createdAt: now,
@@ -95,6 +99,8 @@ function createInitialDemoWorkspace(): DemoWorkspaceState {
       isAvailable: true,
       prepTimeMinutes: 25,
       dietaryTag: 'Gluten Free',
+      stockQuantity: 12,
+      lowStockThreshold: 5,
       avgRating: 5.0,
       reviewCount: 1,
       createdAt: now,
@@ -113,6 +119,8 @@ function createInitialDemoWorkspace(): DemoWorkspaceState {
       isAvailable: true,
       prepTimeMinutes: 14,
       dietaryTag: 'Vegetarian',
+      stockQuantity: null,
+      lowStockThreshold: null,
       avgRating: 5.0,
       reviewCount: 1,
       createdAt: now,
@@ -353,11 +361,70 @@ export function enterQuickDemoManager(): User {
   return safeUser;
 }
 
+function normalizeLegacyDemoStatus(status: string): OrderStatus {
+  if (status === 'Pending' || status === 'Confirmed') return 'Placed';
+  if (status === 'Out for Delivery') return 'Ready';
+  if (
+    status === 'Placed' ||
+    status === 'Preparing' ||
+    status === 'Ready' ||
+    status === 'Delivered' ||
+    status === 'Cancelled'
+  ) {
+    return status;
+  }
+  return 'Placed';
+}
+
 export function getDemoWorkspace(): DemoWorkspaceState {
   try {
     const raw = localStorage.getItem(DEMO_WORKSPACE_KEY);
     if (raw) {
-      return JSON.parse(raw) as DemoWorkspaceState;
+      const parsed = JSON.parse(raw) as DemoWorkspaceState;
+      let changed = false;
+
+      if (Array.isArray(parsed.orders)) {
+        for (const ord of parsed.orders) {
+          const normalized = normalizeLegacyDemoStatus(ord.status);
+          if (normalized !== ord.status) {
+            ord.status = normalized;
+            changed = true;
+          }
+          if (Array.isArray(ord.statusHistory)) {
+            for (const step of ord.statusHistory) {
+              const normStep = normalizeLegacyDemoStatus(step.status);
+              if (normStep !== step.status) {
+                step.status = normStep;
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+
+      if (
+        Array.isArray(parsed.foods) &&
+        !parsed.foods.some((f) => typeof f.stockQuantity === 'number')
+      ) {
+        const defaults: Record<string, { stockQuantity: number; lowStockThreshold: number }> = {
+          'food-burrata-margherita': { stockQuantity: 4, lowStockThreshold: 6 },
+          'food-wagyu-smash': { stockQuantity: 3, lowStockThreshold: 5 },
+          'food-hyderabadi-biryani': { stockQuantity: 12, lowStockThreshold: 5 },
+        };
+        for (const food of parsed.foods) {
+          const cfg = defaults[food.id];
+          if (cfg) {
+            food.stockQuantity = cfg.stockQuantity;
+            food.lowStockThreshold = cfg.lowStockThreshold;
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        localStorage.setItem(DEMO_WORKSPACE_KEY, JSON.stringify(parsed));
+      }
+      return parsed;
     }
   } catch {
     // fallback to seed
@@ -407,6 +474,14 @@ export function buildDemoDashboard(state: DemoWorkspaceState): ManagerDashboardD
     }
   }
 
+  const lowStockItems = state.foods
+    .filter((f) => typeof f.stockQuantity === 'number')
+    .filter((f) => {
+      const threshold = typeof f.lowStockThreshold === 'number' ? f.lowStockThreshold : 5;
+      return (f.stockQuantity as number) <= threshold;
+    })
+    .sort((a, b) => (a.stockQuantity as number) - (b.stockQuantity as number));
+
   return {
     metrics: {
       totalOrders: state.orders.length,
@@ -416,6 +491,7 @@ export function buildDemoDashboard(state: DemoWorkspaceState): ManagerDashboardD
       averageFoodRating,
       totalReviews: publishedReviews.length,
     },
+    lowStockItems,
     recentOrders: state.orders.slice(0, 6),
     recentReviews: state.reviews.slice(0, 5),
     charts: {

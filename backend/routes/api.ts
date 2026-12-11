@@ -39,7 +39,9 @@ import {
   getMyOrders,
   getOrderById,
   listAllOrders,
+  listCoupons,
   updateOrderStatus,
+  validateCoupon,
 } from '../controllers/orderController.ts';
 import {
   createReview,
@@ -48,6 +50,11 @@ import {
   listReviews,
   moderateReview,
 } from '../controllers/reviewController.ts';
+import {
+  getWishlist,
+  mergeWishlist,
+  toggleWishlistItem,
+} from '../controllers/wishlistController.ts';
 import { authenticate, optionalAuthenticate, requireRole } from '../middleware/auth.ts';
 
 const router = Router();
@@ -89,7 +96,14 @@ router.patch('/cart/items/:foodId', authenticate, updateCartItem);
 router.delete('/cart/items/:foodId', authenticate, removeFromCart);
 router.delete('/cart', authenticate, clearCart);
 
-// Orders
+// Wishlist (Authenticated Customer)
+router.get('/wishlist', authenticate, getWishlist);
+router.post('/wishlist/merge', authenticate, mergeWishlist);
+router.post('/wishlist/:foodId', authenticate, toggleWishlistItem);
+
+// Coupons & Orders
+router.get('/coupons', listCoupons);
+router.post('/coupons/validate', validateCoupon);
 router.post('/orders', authenticate, createOrder);
 router.get('/orders/my', authenticate, getMyOrders);
 router.get('/orders/:id', authenticate, getOrderById);

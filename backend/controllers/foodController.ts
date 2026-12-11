@@ -186,6 +186,8 @@ export function createFood(req: Request, res: Response): void {
     isAvailable,
     prepTimeMinutes,
     dietaryTag,
+    stockQuantity,
+    lowStockThreshold,
   } = req.body ?? {};
 
   if (!isNonEmptyString(name, 100)) {
@@ -212,6 +214,22 @@ export function createFood(req: Request, res: Response): void {
   const finalImage = isSafeImageUrl(image) ? image.trim() : DEFAULT_FOOD_IMAGE;
   const discount = Number(discountPercent);
 
+  let parsedStock: number | null = null;
+  let parsedThreshold: number | null = null;
+  if (stockQuantity !== undefined && stockQuantity !== null && stockQuantity !== '') {
+    const s = Number(stockQuantity);
+    if (!Number.isFinite(s) || s < 0) {
+      res.status(400).json({ error: 'Stock quantity must be 0 or greater.' });
+      return;
+    }
+    parsedStock = Math.min(9999, Math.floor(s));
+    const t = Number(lowStockThreshold);
+    parsedThreshold =
+      lowStockThreshold !== undefined && lowStockThreshold !== null && lowStockThreshold !== '' && Number.isFinite(t)
+        ? Math.max(1, Math.min(999, Math.floor(t)))
+        : 5;
+  }
+
   const newFood: FoodItem = {
     id: `food-${crypto.randomUUID().slice(0, 8)}`,
     name: name.trim(),
@@ -226,6 +244,8 @@ export function createFood(req: Request, res: Response): void {
     isAvailable: isAvailable !== false,
     prepTimeMinutes: Math.max(5, Math.min(120, Number(prepTimeMinutes) || 18)),
     dietaryTag: typeof dietaryTag === 'string' && dietaryTag.trim() ? dietaryTag.trim().slice(0, 32) : 'Chef Selection',
+    stockQuantity: parsedStock,
+    lowStockThreshold: parsedThreshold,
     avgRating: 0,
     reviewCount: 0,
     createdAt: new Date().toISOString(),
@@ -257,6 +277,8 @@ export function updateFood(req: Request, res: Response): void {
     isAvailable,
     prepTimeMinutes,
     dietaryTag,
+    stockQuantity,
+    lowStockThreshold,
   } = req.body ?? {};
 
   if (name !== undefined) {
@@ -314,6 +336,32 @@ export function updateFood(req: Request, res: Response): void {
   }
   if (dietaryTag !== undefined && typeof dietaryTag === 'string') {
     food.dietaryTag = dietaryTag.trim().slice(0, 32) || 'Chef Selection';
+  }
+  if (stockQuantity !== undefined) {
+    if (stockQuantity === null || stockQuantity === '') {
+      food.stockQuantity = null;
+      food.lowStockThreshold = null;
+    } else {
+      const s = Number(stockQuantity);
+      if (!Number.isFinite(s) || s < 0) {
+        res.status(400).json({ error: 'Stock quantity must be 0 or greater.' });
+        return;
+      }
+      food.stockQuantity = Math.min(9999, Math.floor(s));
+      if (food.lowStockThreshold == null && lowStockThreshold === undefined) {
+        food.lowStockThreshold = 5;
+      }
+    }
+  }
+  if (lowStockThreshold !== undefined) {
+    if (lowStockThreshold === null || lowStockThreshold === '') {
+      food.lowStockThreshold = food.stockQuantity != null ? 5 : null;
+    } else {
+      const t = Number(lowStockThreshold);
+      if (Number.isFinite(t)) {
+        food.lowStockThreshold = Math.max(1, Math.min(999, Math.floor(t)));
+      }
+    }
   }
 
   saveStore(store);

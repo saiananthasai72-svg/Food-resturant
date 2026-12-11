@@ -32,6 +32,8 @@ export interface FoodItem {
   isAvailable: boolean;
   prepTimeMinutes: number;
   dietaryTag: string;
+  stockQuantity?: number | null;
+  lowStockThreshold?: number | null;
   avgRating: number;
   reviewCount: number;
   createdAt: string;
@@ -48,10 +50,9 @@ export interface CartItem {
 }
 
 export type OrderStatus =
-  | 'Pending'
-  | 'Confirmed'
+  | 'Placed'
   | 'Preparing'
-  | 'Out for Delivery'
+  | 'Ready'
   | 'Delivered'
   | 'Cancelled';
 
@@ -81,6 +82,8 @@ export interface Order {
   deliveryNotes: string;
   items: OrderItem[];
   subtotal: number;
+  couponCode?: string;
+  discountAmount?: number;
   deliveryFee: number;
   total: number;
   paymentMethod: 'Cash on Delivery';
@@ -88,6 +91,15 @@ export interface Order {
   statusHistory: StatusHistoryEntry[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Coupon {
+  code: string;
+  description: string;
+  discountType: 'percent' | 'fixed';
+  value: number;
+  minOrder: number;
+  isActive: boolean;
 }
 
 export interface Review {
@@ -133,6 +145,7 @@ export interface ManagerDashboardData {
     averageFoodRating: number;
     totalReviews: number;
   };
+  lowStockItems?: FoodItem[];
   recentOrders: Order[];
   recentReviews: Review[];
   charts: {

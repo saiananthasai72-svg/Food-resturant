@@ -1,4 +1,5 @@
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import type { AppRoute } from '../types';
 import { DishImage } from './DishImage';
@@ -12,6 +13,8 @@ export function CartDrawer({ onNavigate }: CartDrawerProps) {
     items,
     itemCount,
     subtotal,
+    appliedCoupon,
+    discountAmount,
     deliveryFee,
     total,
     freeDeliveryRemaining,
@@ -21,6 +24,15 @@ export function CartDrawer({ onNavigate }: CartDrawerProps) {
     removeItem,
   } = useCart();
 
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDrawerOpen, closeDrawer]);
+
   if (!isDrawerOpen) return null;
 
   const handleCheckout = () => {
@@ -29,17 +41,19 @@ export function CartDrawer({ onNavigate }: CartDrawerProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shopping Cart"
+    >
       <div
         className="fixed inset-0 bg-[#0F281E]/55 backdrop-blur-xs transition-opacity"
         onClick={closeDrawer}
         aria-hidden="true"
       />
 
-      <aside
-        className="relative z-10 w-full max-w-md bg-[#FAF8F3] text-[#14281E] h-full flex flex-col border-l border-[#E4DDD0] shadow-2xl"
-        aria-label="Shopping Cart"
-      >
+      <aside className="relative z-10 w-full max-w-md bg-[#FAF8F3] text-[#14281E] h-full flex flex-col border-l border-[#E4DDD0] shadow-2xl">
         <div className="px-6 py-5 border-b border-[#E4DDD0] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#C6973F]" />
@@ -165,6 +179,17 @@ export function CartDrawer({ onNavigate }: CartDrawerProps) {
                   ${subtotal.toFixed(2)}
                 </span>
               </div>
+              {appliedCoupon && discountAmount > 0 && (
+                <div className="flex justify-between text-[#163829]">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <Tag className="w-3.5 h-3.5 text-[#B58428]" />
+                    Promo ({appliedCoupon.code})
+                  </span>
+                  <span className="font-mono-tabular font-semibold">
+                    -${discountAmount.toFixed(2)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-[#4A5A52]">
                 <span>Delivery Fee</span>
                 <span className="font-mono-tabular font-medium text-[#0F281E]">
